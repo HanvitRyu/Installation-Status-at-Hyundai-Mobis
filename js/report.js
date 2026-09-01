@@ -345,6 +345,14 @@
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && !el.modal.classList.contains("hidden")) closeDetail();
     });
+
+    // 사진 썸네일 클릭 시 새 탭에서 원본 크기로 열기
+    [el.bUnitsList, el.cUnitsList, el.sitePhotosList].forEach(function (list) {
+      list.addEventListener("click", function (e) {
+        var thumb = e.target.closest(".unit-photo-thumb, .site-photo-thumb");
+        if (thumb && thumb.getAttribute("src")) window.open(thumb.src, "_blank");
+      });
+    });
   }
 
   // ---------- init ----------
