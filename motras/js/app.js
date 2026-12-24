@@ -25,9 +25,10 @@
     csvSelectedIds: null // Set<siteId> | null — 엑셀 내보내기 선택 모달이 열려있는 동안의 선택 상태
   };
 
-  var PRODUCTS = ["A", "B", "C"];
+  var PRODUCTS = ["A", "D", "B", "C"];
   var PRODUCT_INFO = {
-    A: { label: "GST-502" },
+    A: { label: "GST-200N" },
+    D: { label: "SLL-400A" },
     B: { label: "GX-8200" },
     C: { label: "GX-8200 TCP/IP" }
   };

@@ -69,7 +69,7 @@ create table sites (
 create table installations (
   id           bigint generated always as identity primary key,
   site_id      bigint references sites(id) not null,
-  product      text not null check (product in ('A','B','C')),
+  product      text not null check (product in ('A','D','B','C')), -- A=GST-200N, D=SLL-400A, B=GX-8200, C=GX-8200 TCP/IP
   planned_qty  integer not null default 0,
   actual_qty   integer,
   unique (site_id, product)
