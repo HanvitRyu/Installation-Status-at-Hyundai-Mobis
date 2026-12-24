@@ -82,7 +82,7 @@ create table installations (
 create table installation_units (
   id           bigint generated always as identity primary key,
   site_id      bigint references sites(id) not null,
-  product      text not null check (product in ('B','C')),
+  product      text not null check (product in ('B','C','D')), -- D=SLL-400A도 GX-8200과 동일하게 위치+사진 추적
   unit_no      integer not null,
   location     text,
   ip           text,
@@ -306,8 +306,8 @@ begin
   if not can_edit_site(p_token, p_site_id) then
     raise exception '이 사업장을 수정할 권한이 없습니다';
   end if;
-  if p_product not in ('B','C') then
-    raise exception '수량별 상세 정보는 리피터(B)·모뎀(C) 품목에만 입력할 수 있습니다';
+  if p_product not in ('B','C','D') then
+    raise exception '수량별 상세 정보는 GX-8200/GX-8200 TCP/IP/SLL-400A 품목에만 입력할 수 있습니다';
   end if;
 
   delete from installation_units where site_id = p_site_id and product = p_product;

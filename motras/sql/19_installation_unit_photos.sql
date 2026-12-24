@@ -24,8 +24,8 @@ begin
   if not can_edit_site(p_token, p_site_id) then
     raise exception '이 사업장을 수정할 권한이 없습니다';
   end if;
-  if p_product not in ('B','C') then
-    raise exception '수량별 상세 정보는 리피터(B)·모뎀(C) 품목에만 입력할 수 있습니다';
+  if p_product not in ('B','C','D') then
+    raise exception '수량별 상세 정보는 GX-8200/GX-8200 TCP/IP/SLL-400A 품목에만 입력할 수 있습니다';
   end if;
 
   select jsonb_object_agg(unit_no, photo_path) into v_photos

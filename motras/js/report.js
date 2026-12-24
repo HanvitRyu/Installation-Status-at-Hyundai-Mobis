@@ -13,8 +13,8 @@
 
   var state = {
     sites: [],
-    installBysite: {},   // site_id -> { A: row, B: row, C: row }
-    unitsBysite: {},     // site_id -> { B: [...], C: [...] }
+    installBysite: {},   // site_id -> { A: row, D: row, B: row, C: row }
+    unitsBysite: {},     // site_id -> { D: [...], B: [...], C: [...] }
     sitePhotosBySite: {},
     installDateSort: null
   };
@@ -27,6 +27,7 @@
     C: { label: "GX-8200 TCP/IP" }
   };
   var UNIT_FIELDS = {
+    D: [{ key: "location", label: "설치위치", fullWidth: true }],
     B: [{ key: "location", label: "설치위치", fullWidth: true }],
     C: [
       { key: "location", label: "설치위치", fullWidth: true },
@@ -49,6 +50,7 @@
     tbody: document.getElementById("sites-tbody"),
     tfootCount: document.getElementById("tfoot-count"),
     tfootA: document.getElementById("tfoot-a"),
+    tfootD: document.getElementById("tfoot-d"),
     tfootB: document.getElementById("tfoot-b"),
     tfootC: document.getElementById("tfoot-c"),
     modal: document.getElementById("detail-modal"),
@@ -56,12 +58,13 @@
     detailTitle: document.getElementById("detail-title"),
     siteInfo: document.getElementById("detail-site-info"),
     productTbody: document.getElementById("product-tbody"),
+    dUnitsList: document.getElementById("d-units-list"),
     bUnitsList: document.getElementById("b-units-list"),
     cUnitsList: document.getElementById("c-units-list"),
     sitePhotosList: document.getElementById("site-photos-list"),
     detailMeta: document.getElementById("detail-meta")
   };
-  var UNIT_LISTS = { B: el.bUnitsList, C: el.cUnitsList };
+  var UNIT_LISTS = { D: el.dUnitsList, B: el.bUnitsList, C: el.cUnitsList };
 
   function esc(v) {
     if (v === null || v === undefined) return "";
@@ -127,7 +130,7 @@
 
     state.unitsBysite = {};
     (unitsRes.data || []).forEach(function (row) {
-      if (!state.unitsBysite[row.site_id]) state.unitsBysite[row.site_id] = { B: [], C: [] };
+      if (!state.unitsBysite[row.site_id]) state.unitsBysite[row.site_id] = { D: [], B: [], C: [] };
       state.unitsBysite[row.site_id][row.product].push(row);
     });
 
@@ -201,7 +204,7 @@
 
     if (!filtered.length) {
       var msg = state.sites.length ? "조건에 맞는 사업장이 없습니다." : "조회 가능한 사업장이 없습니다.";
-      el.tbody.innerHTML = '<tr class="empty-row"><td colspan="7">' + msg + "</td></tr>";
+      el.tbody.innerHTML = '<tr class="empty-row"><td colspan="8">' + msg + "</td></tr>";
       return;
     }
 
@@ -213,6 +216,7 @@
         "<td>" + esc(s.name) + "</td>" +
         '<td><span class="status-badge ' + statusBadgeClass(s.status) + '">' + esc(s.status || "미착수") + "</span></td>" +
         "<td>" + qtyCellHtml(inst.A) + "</td>" +
+        "<td>" + qtyCellHtml(inst.D) + "</td>" +
         "<td>" + qtyCellHtml(inst.B) + "</td>" +
         "<td>" + qtyCellHtml(inst.C) + "</td>" +
         "<td>" + esc(s.install_date || "-") + "</td>" +
@@ -223,7 +227,7 @@
 
   function renderQuantityTotals(filtered) {
     var list = filtered || state.sites;
-    var sums = { A: { planned_qty: 0, actual_qty: 0 }, B: { planned_qty: 0, actual_qty: 0 }, C: { planned_qty: 0, actual_qty: 0 } };
+    var sums = { A: { planned_qty: 0, actual_qty: 0 }, D: { planned_qty: 0, actual_qty: 0 }, B: { planned_qty: 0, actual_qty: 0 }, C: { planned_qty: 0, actual_qty: 0 } };
     list.forEach(function (s) {
       var inst = state.installBysite[s.id] || {};
       PRODUCTS.forEach(function (p) {
@@ -235,6 +239,7 @@
     });
     el.tfootCount.textContent = list.length;
     el.tfootA.innerHTML = qtyCellHtml(sums.A);
+    el.tfootD.innerHTML = qtyCellHtml(sums.D);
     el.tfootB.innerHTML = qtyCellHtml(sums.B);
     el.tfootC.innerHTML = qtyCellHtml(sums.C);
   }
@@ -317,6 +322,7 @@
       );
     }).join("");
 
+    renderUnits("D", siteId);
     renderUnits("B", siteId);
     renderUnits("C", siteId);
     renderSitePhotos(siteId);
@@ -348,7 +354,7 @@
     });
 
     // 사진 썸네일 클릭 시 새 탭에서 원본 크기로 열기
-    [el.bUnitsList, el.cUnitsList, el.sitePhotosList].forEach(function (list) {
+    [el.dUnitsList, el.bUnitsList, el.cUnitsList, el.sitePhotosList].forEach(function (list) {
       list.addEventListener("click", function (e) {
         var thumb = e.target.closest(".unit-photo-thumb, .site-photo-thumb");
         if (thumb && thumb.getAttribute("src")) window.open(thumb.src, "_blank");
@@ -359,13 +365,13 @@
   // ---------- init ----------
   async function init() {
     bindEvents();
-    el.tbody.innerHTML = '<tr class="empty-row"><td colspan="7">불러오는 중...</td></tr>';
+    el.tbody.innerHTML = '<tr class="empty-row"><td colspan="8">불러오는 중...</td></tr>';
     try {
       await loadAll();
       renderIdentity();
       renderTable();
     } catch (e) {
-      el.tbody.innerHTML = '<tr class="empty-row"><td colspan="7">데이터를 불러오지 못했습니다: ' + esc(e.message || e) + "</td></tr>";
+      el.tbody.innerHTML = '<tr class="empty-row"><td colspan="8">데이터를 불러오지 못했습니다: ' + esc(e.message || e) + "</td></tr>";
       console.error(e);
     }
   }

@@ -37,19 +37,21 @@
           <th>번호</th>
           <th>사업장</th>
           <th>상태</th>
-          <th>GST-502(예정/실제)</th>
+          <th>GST-200N(예정/실제)</th>
+          <th>SLL-400A(예정/실제)</th>
           <th>GX-8200(예정/실제)</th>
           <th>GX-8200 TCP/IP(예정/실제)</th>
           <th>설치일 <button id="sort-install-date" class="sort-btn" title="설치일 빠른순 정렬">↕</button></th>
         </tr>
       </thead>
       <tbody id="sites-tbody">
-        <tr class="empty-row"><td colspan="7">불러오는 중...</td></tr>
+        <tr class="empty-row"><td colspan="8">불러오는 중...</td></tr>
       </tbody>
       <tfoot>
         <tr>
           <td colspan="3" class="tfoot-label">합계 (조회된 <span id="tfoot-count">0</span>개 사업장)</td>
           <td id="tfoot-a"></td>
+          <td id="tfoot-d"></td>
           <td id="tfoot-b"></td>
           <td id="tfoot-c"></td>
           <td></td>
@@ -73,6 +75,11 @@
     </table>
 
     <div class="network-units-section">
+      <h3>SLL-400A 설치위치</h3>
+      <div id="d-units-list"></div>
+    </div>
+
+    <div class="network-units-section">
       <h3>GX-8200 설치위치</h3>
       <div id="b-units-list"></div>
     </div>
@@ -83,7 +90,7 @@
     </div>
 
     <div class="network-units-section">
-      <h3>GST-502 등 기타 사진</h3>
+      <h3>GST-200N 등 기타 사진</h3>
       <div id="site-photos-list"></div>
     </div>
 

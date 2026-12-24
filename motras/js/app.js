@@ -11,8 +11,8 @@
     // (설치업체 토큰이면 installerId/groupId 둘 다 채워짐 — 자기 소속 그룹도 알 수 있게)
     identity: { isAdmin: false, installerId: null, installerName: null, groupId: null, groupName: null },
     sites: [],                 // [{id,name,installer_id,status,install_date,manager_name,note,updated_by,updated_at}]
-    installBysite: {},         // site_id -> { A: row, B: row, C: row }
-    unitsBysite: {},           // site_id -> { B: [{unit_no,location}], C: [{unit_no,location,ip,gateway,subnet_mask,host_ip}] }
+    installBysite: {},         // site_id -> { A: row, D: row, B: row, C: row }
+    unitsBysite: {},           // site_id -> { D: [{unit_no,location}], B: [{unit_no,location}], C: [{unit_no,location,ip,gateway,subnet_mask,host_ip}] }
     installersById: {},        // installer_id -> { name, group_id, group_name }
     installersList: [],        // [{id,name,group_id,group_name}]
     groupsList: [],            // [{id,name}] (installersList에서 유도)
@@ -33,10 +33,11 @@
     C: { label: "GX-8200 TCP/IP" }
   };
 
-  // 수량별 반복 입력 필드 정의. B는 위치만, C는 위치+네트워크 정보.
+  // 수량별 반복 입력 필드 정의. D·B는 위치만, C는 위치+네트워크 정보.
   // fullWidth: true 인 필드(설치위치)는 카드 안에서 한 줄 전체를 차지하고,
   // 나머지는 그 아래 2열로 배치된다.
   var UNIT_FIELDS = {
+    D: [{ key: "location", label: "설치위치", fullWidth: true }],
     B: [{ key: "location", label: "설치위치", fullWidth: true }],
     C: [
       { key: "location", label: "설치위치", fullWidth: true },
@@ -72,6 +73,7 @@
     tbody: document.getElementById("sites-tbody"),
     tfootCount: document.getElementById("tfoot-count"),
     tfootA: document.getElementById("tfoot-a"),
+    tfootD: document.getElementById("tfoot-d"),
     tfootB: document.getElementById("tfoot-b"),
     tfootC: document.getElementById("tfoot-c"),
     modal: document.getElementById("detail-modal"),
@@ -85,6 +87,7 @@
     fInstallDate: document.getElementById("f-install-date"),
     fNote: document.getElementById("f-note"),
     productTbody: document.getElementById("product-tbody"),
+    dUnitsList: document.getElementById("d-units-list"),
     bUnitsList: document.getElementById("b-units-list"),
     cUnitsList: document.getElementById("c-units-list"),
     cRemovalNotice: document.getElementById("c-removal-notice"),
@@ -103,7 +106,7 @@
     csvDownloadBtn: document.getElementById("csv-export-download-btn")
   };
 
-  var UNIT_LISTS = { B: el.bUnitsList, C: el.cUnitsList };
+  var UNIT_LISTS = { D: el.dUnitsList, B: el.bUnitsList, C: el.cUnitsList };
 
   // ---------- helpers ----------
   function esc(v) {
@@ -237,7 +240,7 @@
 
     state.unitsBysite = {};
     (unitsRes.data || []).forEach(function (row) {
-      if (!state.unitsBysite[row.site_id]) state.unitsBysite[row.site_id] = { B: [], C: [] };
+      if (!state.unitsBysite[row.site_id]) state.unitsBysite[row.site_id] = { D: [], B: [], C: [] };
       state.unitsBysite[row.site_id][row.product].push(row);
     });
 
@@ -552,7 +555,7 @@
       var msg = state.sites.length
         ? "조건에 맞는 사업장이 없습니다."
         : "조회 가능한 사업장이 없습니다. 설치업체/담당업체/마스터 링크(?token=...)로 접속해주세요.";
-      el.tbody.innerHTML = '<tr class="empty-row"><td colspan="10">' + msg + "</td></tr>";
+      el.tbody.innerHTML = '<tr class="empty-row"><td colspan="11">' + msg + "</td></tr>";
       return;
     }
 
@@ -567,6 +570,7 @@
         "<td>" + esc(installer ? installer.name : "미배정") + "</td>" +
         '<td><span class="status-badge ' + statusBadgeClass(s.status) + '">' + esc(s.status || "미착수") + "</span></td>" +
         "<td>" + qtyCellHtml(inst.A) + "</td>" +
+        "<td>" + qtyCellHtml(inst.D) + "</td>" +
         "<td>" + qtyCellHtml(inst.B) + "</td>" +
         "<td>" + qtyCellHtml(inst.C) + "</td>" +
         "<td>" + esc(s.install_date || "-") + "</td>" +
@@ -583,6 +587,7 @@
     var list = filtered || state.sites;
     var sums = {
       A: { planned_qty: 0, actual_qty: 0 },
+      D: { planned_qty: 0, actual_qty: 0 },
       B: { planned_qty: 0, actual_qty: 0 },
       C: { planned_qty: 0, actual_qty: 0 }
     };
@@ -597,6 +602,7 @@
     });
     el.tfootCount.textContent = list.length;
     el.tfootA.innerHTML = qtyCellHtml(sums.A);
+    el.tfootD.innerHTML = qtyCellHtml(sums.D);
     el.tfootB.innerHTML = qtyCellHtml(sums.B);
     el.tfootC.innerHTML = qtyCellHtml(sums.C);
   }
@@ -703,7 +709,7 @@
       if (res.error) throw res.error;
       var list = state.unitsBysite[siteId] && state.unitsBysite[siteId][product];
       if (!list) {
-        state.unitsBysite[siteId] = state.unitsBysite[siteId] || { B: [], C: [] };
+        state.unitsBysite[siteId] = state.unitsBysite[siteId] || { D: [], B: [], C: [] };
         list = state.unitsBysite[siteId][product] = [];
       }
       var existing = list.find(function (u) { return u.unit_no === unitNo; });
@@ -893,10 +899,15 @@
       );
     }).join("");
 
-    el.bUnitsList.innerHTML = ""; // clear previous site's fields so they aren't read back as stale DOM values
+    el.dUnitsList.innerHTML = ""; // clear previous site's fields so they aren't read back as stale DOM values
+    el.bUnitsList.innerHTML = "";
     el.cUnitsList.innerHTML = "";
     state.cRemoval = null;
     el.cRemovalNotice.classList.add("hidden");
+
+    var dRow = inst.D;
+    var dQty = dRow && dRow.actual_qty != null ? dRow.actual_qty : ((state.unitsBysite[siteId] || {}).D || []).length;
+    renderUnits("D", siteId, dQty, editable);
 
     var bRow = inst.B;
     var bQty = bRow && bRow.actual_qty != null ? bRow.actual_qty : ((state.unitsBysite[siteId] || {}).B || []).length;
@@ -988,7 +999,7 @@
       }
 
       if (!state.installBysite[siteId]) state.installBysite[siteId] = {};
-      if (!state.unitsBysite[siteId]) state.unitsBysite[siteId] = { B: [], C: [] };
+      if (!state.unitsBysite[siteId]) state.unitsBysite[siteId] = { D: [], B: [], C: [] };
 
       for (var i = 0; i < PRODUCTS.length; i++) {
         var product = PRODUCTS[i];
@@ -1007,7 +1018,7 @@
         if (!state.installBysite[siteId][product]) state.installBysite[siteId][product] = { planned_qty: 0 };
         state.installBysite[siteId][product].actual_qty = qty;
 
-        if (product === "B" || product === "C") {
+        if (product === "D" || product === "B" || product === "C") {
           var units = collectUnitsFromDom(product);
           var unitsRes = await supabase.rpc("save_installation_units", {
             p_token: token, p_site_id: siteId, p_product: product, p_units: units
@@ -1270,7 +1281,7 @@
     r++;
 
     // 유닛별 설치위치·네트워크 정보 (+사진)
-    var units = state.unitsBysite[siteId] || { B: [], C: [] };
+    var units = state.unitsBysite[siteId] || { D: [], B: [], C: [] };
     var unitHeaders = ["구분", "사진", "설치위치", "MAC주소", "IP", "게이트웨이", "서브넷마스크", "호스트IP"];
     var unitHeadRow = sheet.getRow(r);
     unitHeaders.forEach(function (h, i) {
@@ -1283,6 +1294,9 @@
     r++;
 
     var unitRows = [];
+    (units.D || []).slice().sort(function (a, b) { return a.unit_no - b.unit_no; }).forEach(function (u) {
+      unitRows.push({ label: "SLL-400A " + u.unit_no + "번째", location: u.location, photo_path: u.photo_path, network: false });
+    });
     (units.B || []).slice().sort(function (a, b) { return a.unit_no - b.unit_no; }).forEach(function (u) {
       unitRows.push({ label: "GX-8200 " + u.unit_no + "번째", location: u.location, photo_path: u.photo_path, network: false });
     });
@@ -1327,7 +1341,7 @@
     var sitePhotos = (state.sitePhotosBySite[siteId] || []).slice().sort(function (a, b) { return a.id - b.id; });
     sheet.mergeCells(r, 1, r, UNIT_COLS);
     var photoHeadCell = sheet.getCell(r, 1);
-    photoHeadCell.value = "GST-502 등 기타 사진";
+    photoHeadCell.value = "GST-200N 등 기타 사진";
     photoHeadCell.font = { bold: true, color: { argb: "FF52514E" } };
     photoHeadCell.fill = { type: "pattern", pattern: "solid", fgColor: XL.header };
     r++;
@@ -1461,7 +1475,7 @@
 
     // ---------- 유닛(GX-8200/TCP-IP)별 설치사진 1장 ----------
     var pendingUnitPhotoTarget = null; // {product, unitNo}
-    [el.bUnitsList, el.cUnitsList].forEach(function (list) {
+    [el.dUnitsList, el.bUnitsList, el.cUnitsList].forEach(function (list) {
       list.addEventListener("click", function (e) {
         var btn = e.target.closest(".unit-photo-add, .unit-photo-replace");
         if (btn) {
@@ -1510,7 +1524,7 @@
       if (!e.target.classList.contains("f-actual-qty")) return;
       var rowEl = e.target.closest("tr[data-product]");
       var product = rowEl.getAttribute("data-product");
-      if (product !== "B") return; // C는 change(포커스 아웃)에서 처리 — 삭제 선택 플로우 때문
+      if (product !== "B" && product !== "D") return; // C는 change(포커스 아웃)에서 처리 — 삭제 선택 플로우 때문
       renderUnits(product, state.activeSiteId, e.target.value, state.activeEditable);
     });
     el.productTbody.addEventListener("change", function (e) {

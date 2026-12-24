@@ -20,6 +20,9 @@ D=SLL-400A, B=GX-8200, C=GX-8200 TCP/IP)이라는 것.
    7. `sql/03_real_site_data.sql` — 사업장 12곳 실제 데이터 (실제 담당자 PII
       포함이라 git에는 올리지 않음, 로컬 파일로만 보관)
    8. `sql/04_four_products_migration.sql` — 품목 4종(A/D/B/C) 반영
+   9. `sql/05_planned_quantities.sql` — 사업장별 품목 예정수량 반영
+   10. `sql/06_sll400a_unit_tracking.sql` — SLL-400A(D)도 GX-8200(B)처럼
+       대수별 설치위치+사진 추적되도록 반영
 
 3. **`js/config.js` 교체**: 새 프로젝트의 Project Settings → API 에서
    `SUPABASE_URL`, `anon public` 키를 복사해서 `REPLACE_ME` 부분 채우기.
