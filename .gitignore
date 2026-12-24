@@ -6,3 +6,7 @@
 # 담당자 개인정보(이름/전화/이메일)가 SQL에 그대로 들어있어 공개 저장소에서 제외
 sql/16_site_contact_and_monitor_info.sql
 motras/sql/03_real_site_data.sql
+
+# DB 백업용 연결정보(비밀번호 포함)와 백업 결과물 — 절대 공개 저장소에 올리면 안 됨
+.env
+backups/
